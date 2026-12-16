@@ -28,7 +28,7 @@ xcrun --sdk iphoneos clang \
   "$ROOT/src/Plugin/LoadProbe.m" \
   -o "$DYLIB"
 
-lipo -verify_arch arm64 "$DYLIB"
+lipo "$DYLIB" -verify_arch arm64
 python3 "$ROOT/scripts/package_ipa.py" --input "$INPUT_IPA" --dylib "$DYLIB" --output "$IPA_OUT" | tee "$OUTPUT_DIR/package-metadata.txt"
 python3 "$ROOT/scripts/verify_ipa.py" --ipa "$IPA_OUT" --require-probe | tee "$OUTPUT_DIR/verification.txt"
 
