@@ -1,0 +1,66 @@
+name: Stage 2 arm64 load probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      input_release_tag:
+        description: Private Release tag containing reeder-input.ipa
+        required: true
+        default: stage2-input
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reeder-stage2-load-probe
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and package arm64 load probe
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Record Xcode and iPhoneOS SDK
+        run: |
+          xcodebuild -version
+          xcode-select -p
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphoneos --show-sdk-path
+          python3 --version
+
+      - name: Download private IPA build input
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_RELEASE_TAG: ${{ inputs.input_release_tag }}
+        run: |
+          mkdir -p build/input
+          gh release download "$INPUT_RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern reeder-input.ipa \
+            --dir build/input
+          test -s build/input/reeder-input.ipa
+
+      - name: Test, compile, inject into a copy, and verify
+        run: bash scripts/build_and_package.sh build/input/reeder-input.ipa build/out
+
+      - name: Remove source IPA from runner workspace
+        if: always()
+        run: rm -f build/input/reeder-input.ipa
+
+      - name: Upload test package and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: reeder-stage2-build-${{ github.run_number }}
+          path: |
+            build/out/Reeder-stage2-needs-resign.ipa
+            build/out/derived/libReederVocabProbe.dylib
+            build/out/build-report.md
+            build/out/verification.txt
+            build/out/package-metadata.txt
+          if-no-files-found: error
+          retention-days: 7

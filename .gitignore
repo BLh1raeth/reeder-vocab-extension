@@ -1,0 +1,9 @@
+# User-provided build inputs and packaged outputs
+*.ipa
+/build/
+/DerivedData/
+
+# Python and editor noise
+__pycache__/
+*.py[cod]
+.DS_Store
